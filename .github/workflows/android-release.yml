@@ -1,31 +1,49 @@
 name: Zombie Siege Android Release
+
 on:
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Setup Node.js
+
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
       - name: Install dependencies
         run: npm install --legacy-peer-deps
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Verify web assets
+        run: |
+          test -f dist/index.html
+          echo "Web assets created successfully"
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Sync Capacitor Android
         run: npx cap sync android
+
       - name: Decode upload keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
+          set -e
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/zombie-upload-key.jks"
           test -s "$RUNNER_TEMP/zombie-upload-key.jks"
+
       - name: Build signed AAB
         working-directory: android
         env:
@@ -36,9 +54,16 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew bundleRelease
+
+      - name: Verify AAB
+        run: |
+          test -s android/app/build/outputs/bundle/release/app-release.aab
+          echo "Signed AAB created successfully"
+
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
           name: zombie-siege-deadline-release
           path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
           
