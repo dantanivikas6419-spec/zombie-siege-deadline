@@ -39,11 +39,11 @@ jobs:
       - name: Decode upload keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-         
-       run: |
-        set -e
-        printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/zombie-upload-key.jks"
-        test -s "$RUNNER_TEMP/zombie-upload-key.jks"
+        run: |
+          set -e
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/zombie-upload-key.jks"
+          test -s "$RUNNER_TEMP/zombie-upload-key.jks"
+
       - name: Build signed AAB
         working-directory: android
         env:
@@ -66,4 +66,3 @@ jobs:
           name: zombie-siege-deadline-release
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-          
